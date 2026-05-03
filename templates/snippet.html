@@ -1,0 +1,173 @@
+<!--snippet.html-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Snippet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .snippet-container {
+      margin-top: 40px;
+      text-align: left;
+    }
+    .back-btn {
+      display: inline-block;
+      margin-bottom: 24px;
+      color: #d04fff;
+      cursor: pointer;
+      text-decoration: underline;
+      font-size: 15px;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+    .url-box {
+      background: rgba(15,15,25,0.75);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 13px;
+      word-break: break-all;
+      margin-bottom: 20px;
+      width: 80%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .sentence-card {
+      background: rgba(15,15,25,0.75);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin: 10px auto;
+      width: 80%;
+      font-size: 15px;
+      line-height: 1.7;
+      color: white;
+      backdrop-filter: blur(8px);
+      transition: 0.3s;
+    }
+    .sentence-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 0 25px rgba(208,79,255,0.25);
+    }
+    .no-results {
+      text-align: center;
+      opacity: 0.6;
+      margin-top: 40px;
+    }
+    h2 {
+      font-size: 22px;
+      margin-bottom: 20px;
+      width: 80%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+  <div class="container">
+    <h1>View <span class="highlight">Word</span></h1>
+
+    <div class="snippet-container">
+      <button class="back-btn" onclick="goBack()">← Back to results</button>
+
+      <div class="url-box">
+        🔗 <a id="original-link" href="#" target="_blank">loading...</a>
+      </div>
+
+      <h2 id="title"></h2>
+
+      <div id="sentences"></div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const url = params.get("url");
+    const query = params.get("q");
+
+    document.getElementById("original-link").href = url;
+    document.getElementById("original-link").textContent = url;
+    document.getElementById("title").textContent = `Sentences containing "${query}"`;
+
+    function goBack() {
+      const query = params.get("q");
+      window.location.href = `/?q=${encodeURIComponent(query)}`;
+    }
+
+    function highlight(text, word) {
+      const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(`(^|[\\s،,])(${escaped})(?=[\\s،,\\.!?؟]|$)`, "gi");
+      return text.replace(regex, "$1<mark>$2</mark>");
+    }
+
+    fetch(`/snippet-data?url=${encodeURIComponent(url)}&q=${encodeURIComponent(query)}`)
+      .then(res => res.json())
+      .then(data => {
+        const container = document.getElementById("sentences");
+
+        if (!data.sentences || data.sentences.length === 0) {
+          container.innerHTML = `<div class="no-results">No sentences found for "${query}".</div>`;
+          return;
+        }
+
+        data.sentences.forEach(s => {
+          container.innerHTML += `
+            <div class="sentence-card">${highlight(s, query)}</div>
+          `;
+        });
+      });
+
+    // Canvas background
+    const c = document.getElementById("bg");
+    const ctx = c.getContext("2d");
+    c.style.position = "fixed";
+    c.style.top = 0; c.style.left = 0;
+    c.style.zIndex = 0; c.style.pointerEvents = "none";
+
+    let t = 0;
+    const sz = 40;
+
+    function resize() {
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      const cols = Math.ceil(c.width / sz) + 1;
+      const rows = Math.ceil(c.height / sz) + 1;
+
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          const x = col * sz;
+          const y = row * sz;
+          const dist = Math.sqrt((x - c.width/2)**2 + (y - c.height/2)**2);
+          const pulse = Math.sin(t - dist * 0.04) * 0.5 + 0.5;
+
+          ctx.strokeStyle = `rgba(200,160,255,${pulse * 0.16})`;
+          ctx.lineWidth = 0.5;
+          ctx.strokeRect(x, y, sz, sz);
+        }
+      }
+
+      const g = ctx.createRadialGradient(c.width/2, c.height/2, 0, c.width/2, c.height/2, 230);
+      g.addColorStop(0, "rgba(100,60,255,0.06)");
+      g.addColorStop(1, "transparent");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      t += 0.02;
+      requestAnimationFrame(draw);
+    }
+
+    resize();
+    draw();
+    window.addEventListener("resize", resize);
+  </script>
+</body>
+</html>

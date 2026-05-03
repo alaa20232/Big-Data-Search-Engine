@@ -1,0 +1,179 @@
+<!--index.html-->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<title>PageSearch</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="container">
+
+    <!-- Star Logo -->
+    <svg width="120" height="120" viewBox="0 0 220 220" style="display:block; margin: 0 auto 10px auto;">
+      <defs>
+        <radialGradient id="bodyGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#a99ff7" stop-opacity="0.9"/>
+          <stop offset="60%" stop-color="#7c6af7" stop-opacity="0.4"/>
+          <stop offset="100%" stop-color="#7c6af7" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <g transform="translate(110, 110)">
+
+        <!-- Glow large -->
+        <path d="M0,-95 C12,-12 12,-12 95,0 C12,12 12,12 0,95 C-12,12 -12,12 -95,0 C-12,-12 -12,-12 0,-95 Z"
+          fill="#a99ff7" opacity="0.15">
+          <animate attributeName="opacity" values="0.15;0.45;0.15" dur="2.2s" repeatCount="indefinite"/>
+          <animate attributeName="d" values="
+            M0,-95 C12,-12 12,-12 95,0 C12,12 12,12 0,95 C-12,12 -12,12 -95,0 C-12,-12 -12,-12 0,-95 Z;
+            M0,-112 C14,-14 14,-14 112,0 C14,14 14,14 0,112 C-14,14 -14,14 -112,0 C-14,-14 -14,-14 0,-112 Z;
+            M0,-95 C12,-12 12,-12 95,0 C12,12 12,12 0,95 C-12,12 -12,12 -95,0 C-12,-12 -12,-12 0,-95 Z"
+            dur="2.2s" repeatCount="indefinite"/>
+        </path>
+
+        <!-- Glow medium -->
+        <path d="M0,-80 C10,-10 10,-10 80,0 C10,10 10,10 0,80 C-10,10 -10,10 -80,0 C-10,-10 -10,-10 0,-80 Z"
+          fill="#7c6af7" opacity="0.25">
+          <animate attributeName="opacity" values="0.25;0.55;0.25" dur="2.2s" repeatCount="indefinite"/>
+          <animate attributeName="d" values="
+            M0,-80 C10,-10 10,-10 80,0 C10,10 10,10 0,80 C-10,10 -10,10 -80,0 C-10,-10 -10,-10 0,-80 Z;
+            M0,-92 C12,-12 12,-12 92,0 C12,12 12,12 0,92 C-12,12 -12,12 -92,0 C-12,-12 -12,-12 0,-92 Z;
+            M0,-80 C10,-10 10,-10 80,0 C10,10 10,10 0,80 C-10,10 -10,10 -80,0 C-10,-10 -10,-10 0,-80 Z"
+            dur="2.2s" repeatCount="indefinite"/>
+        </path>
+
+        <!-- Star body -->
+        <path d="M0,-68 C8,-8 8,-8 68,0 C8,8 8,8 0,68 C-8,8 -8,8 -68,0 C-8,-8 -8,-8 0,-68 Z"
+          fill="#7c6af7">
+          <animate attributeName="opacity" values="0.85;1;0.85" dur="2.2s" repeatCount="indefinite"/>
+        </path>
+
+        <!-- Inner highlight -->
+        <path d="M0,-38 C4,-4 4,-4 38,0 C4,4 4,4 0,38 C-4,4 -4,4 -38,0 C-4,-4 -4,-4 0,-38 Z"
+          fill="#d4d0ff" opacity="0.4">
+          <animate attributeName="opacity" values="0.25;0.65;0.25" dur="2.2s" repeatCount="indefinite"/>
+        </path>
+
+        <!-- Center -->
+        <circle cx="0" cy="0" r="5" fill="white" opacity="0.7">
+          <animate attributeName="opacity" values="0.4;1;0.4" dur="2.2s" repeatCount="indefinite"/>
+        </circle>
+
+      </g>
+    </svg>
+
+    <h1>Find Your <span class="highlight">Word</span></h1>
+
+    <p class="subtitle">Exact Word Match · Phrase Search · Voice Input</p>
+
+    <!-- Stats فوق السيرش -->
+    <div class="stats-box">
+        <div class="stat-item">
+            <span class="stat-num" id="statWords">...</span>
+            <span class="stat-label">TERMS INDEXED</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-num" id="statPages">...</span>
+            <span class="stat-label">DOCUMENTS</span>
+        </div>
+        <div class="stat-item">
+    <span class="stat-num" id="statLinks">...</span>
+    <span class="stat-label">LINKS</span>
+</div>
+
+<div class="stat-item">
+    <span class="stat-num" id="statSpeed">...</span>
+    <span class="stat-label">SPEED</span>
+</div>
+    </div>
+
+    <div class="search-box">
+        <input type="text" id="searchBox" placeholder="Search anything...">
+
+      <div style="display:flex; align-items:center; gap:4px;">
+    <button class="mic-btn" id="micBtn" onclick="startVoiceAuto()">
+        <img src="{{ url_for('static', filename='mic.png') }}">
+    </button>
+    <button id="langToggle" onclick="toggleLang()"
+        style="font-size:11px; padding:4px 8px; border-radius:8px; min-width:36px;">
+        ع
+    </button>
+</div>
+        <button onclick="search()">Search</button>
+
+        <div id="suggestions"></div>
+    </div>
+
+    <!-- النتائج -->
+    <div id="results"></div>
+
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+<script>
+const c = document.getElementById("bg");
+const ctx = c.getContext("2d");
+c.style.position = "fixed";
+c.style.top = 0; c.style.left = 0;
+c.style.zIndex = 0; c.style.pointerEvents = "none";
+
+let t = 0;
+const sz = 40;
+
+function resize() {
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+}
+
+function draw() {
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    const cols = Math.ceil(c.width / sz) + 1;
+    const rows = Math.ceil(c.height / sz) + 1;
+
+    for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+            const x = col * sz;
+            const y = row * sz;
+            const dist = Math.sqrt((x - c.width/2)**2 + (y - c.height/2)**2);
+            const pulse = Math.sin(t - dist * 0.04) * 0.5 + 0.5;
+
+            ctx.strokeStyle = `rgba(200,160,255,${pulse * 0.60})`;
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(x, y, sz, sz);
+        }
+    }
+
+    const g = ctx.createRadialGradient(c.width/2, c.height/2, 0, c.width/2, c.height/2, 230);
+    g.addColorStop(0, "rgba(100,60,255,0.06)");
+    g.addColorStop(1, "transparent");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    t += 0.02;
+    requestAnimationFrame(draw);
+}
+
+resize();
+draw();
+window.addEventListener("resize", resize);
+
+fetch("/stats")
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("statWords").textContent = data.words.toLocaleString();
+        document.getElementById("statPages").textContent = data.pages.toLocaleString();
+        document.getElementById("statLinks").textContent = data.links.toLocaleString();
+        document.getElementById("statSpeed").textContent = data.speed + " ms";
+    });
+</script>
+
+</body>
+</html>
